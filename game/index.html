@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Tactics — Ashes of the Ninth Banner</title>
+<meta name="description" content="A complete turn-based tactics game: 6 heroes, 3 maps, initiative turn order, move and attack ranges, damage forecasts, skills, status effects and enemy AI. Keyboard and mouse, no network needed.">
+<style>
+  :root{
+    --ember:#ff9a3c; --ember2:#ffcf7d; --ink:#f4e9d8; --dim:#b8a888;
+    --panel:#1d1712; --panel2:#2a2018; --line:#57432c; --blue:#57b7ff;
+    --red:#ff5a4e; --green:#7ddc6a; --gold:#ffd75e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; user-select:none;}
+  body{background:#0d0a07 radial-gradient(1200px 700px at 50% 30%, #2b1d10 0%, #0d0a07 70%);
+       color:var(--ink); font-family:Georgia,'Times New Roman',serif; overflow:hidden;}
+  #wrap{width:1280px; height:720px; margin:0 auto; position:relative;}
+  #topbar{height:64px; display:flex; align-items:center; gap:14px; padding:6px 14px;
+          background:linear-gradient(#33261a,#1d1712); border-bottom:2px solid var(--line);}
+  #logo{font-size:25px; letter-spacing:2px; color:var(--ember2); text-shadow:0 2px 8px #000; white-space:nowrap;}
+  #logo small{display:block; font-size:11px; letter-spacing:3px; color:var(--dim);}
+  #turnorder{display:flex; gap:5px; flex:1; overflow:hidden; align-items:center;}
+  .to-chip{min-width:45px; text-align:center; padding:3px 3px 2px; border:1px solid var(--line);
+           border-radius:7px; background:#241a12; font-size:10px; line-height:1.25;}
+  .to-chip b{display:block; font-size:11.5px; white-space:nowrap;}
+  .to-chip.foe{border-color:#7a3a32; background:#2c1815;}
+  .to-chip.now{outline:2px solid var(--ember); background:#3d2a16;}
+  .to-chip.done{opacity:.38;}
+  #hudstats{font-size:14px; text-align:right; line-height:1.35; white-space:nowrap;}
+  #hudstats b{color:var(--gold);}
+  #stage{display:flex; height:592px;}
+  #boardbox{position:relative; width:864px; height:592px; padding:8px;}
+  canvas#board{display:block; border:2px solid var(--line); border-radius:8px; box-shadow:0 10px 34px #000c;}
+  #side{width:416px; padding:8px 10px 8px 2px; display:flex; flex-direction:column; gap:8px;}
+  .card{background:linear-gradient(#2a2018,#1a140f); border:1px solid var(--line);
+        border-radius:9px; padding:8px 11px; box-shadow:inset 0 1px 0 #ffffff14;}
+  .card h3{font-size:12px; letter-spacing:2.5px; color:var(--ember); margin-bottom:5px; font-weight:normal;}
+  #objective{font-size:15px; line-height:1.45;}
+  #objective b{color:var(--gold);}
+  #unitcard{min-height:150px; font-size:14px; line-height:1.5;}
+  #unitcard .uname{font-size:19px; color:var(--ember2);}
+  .statgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:2px 8px; margin-top:4px; font-size:13.5px;}
+  .statgrid span{color:var(--dim);} .statgrid b{color:var(--ink); float:right;}
+  .hpbar{height:11px; background:#120d09; border:1px solid #000; border-radius:5px; overflow:hidden; margin:4px 0;}
+  .hpbar i{display:block; height:100%; background:linear-gradient(90deg,#57c94a,#a5e88a); transition:width .45s ease;}
+  .hpbar.foe i{background:linear-gradient(90deg,#d63c2e,#ff8a5e);}
+  .enbar{height:7px; background:#120d09; border:1px solid #000; border-radius:4px; overflow:hidden;}
+  .enbar i{display:block; height:100%; background:linear-gradient(90deg,#2e7fd6,#7fd0ff); transition:width .45s ease;}
+  #forecast{display:none; border-color:#8a5a2c; background:linear-gradient(#3a2812,#211609);}
+  #forecast .frow{display:flex; justify-content:space-between; font-size:15px; line-height:1.55;}
+  #forecast b{color:var(--gold);}
+  #log{flex:1; overflow:hidden; font-size:13px; line-height:1.5; color:#e6d7bc;}
+  #log div{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #log .t{color:var(--dim);} #log .dmg{color:#ff9d7d;} #log .heal{color:#9fe88f;} #log .crit{color:var(--gold);}
+  #actionbar{height:64px; display:flex; align-items:center; gap:9px; padding:8px 14px;
+             background:linear-gradient(#1d1712,#120d09); border-top:2px solid var(--line);}
+  button{font-family:inherit; font-size:15px; padding:9px 16px; border-radius:8px; cursor:pointer;
+         background:linear-gradient(#4a3520,#2e2013); color:var(--ink); border:1px solid #7a5a34;
+         box-shadow:0 3px 0 #140d07; transition:transform .08s, filter .12s;}
+  button:hover:not(:disabled){filter:brightness(1.25); transform:translateY(-1px);}
+  button:active:not(:disabled){transform:translateY(2px); box-shadow:0 1px 0 #140d07;}
+  button:disabled{opacity:.42; cursor:default;}
+  button.hot{background:linear-gradient(#a35a1c,#6e3c10); border-color:var(--ember);}
+  #hint{flex:1; font-size:14px; color:var(--dim); font-style:italic;}
+  .overlay{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+           background:rgba(8,5,3,.55); z-index:5;}
+  .overlay.on{display:flex;}
+  .sheet{width:820px; max-height:700px; overflow:hidden; text-align:center; padding:18px 36px;
+         background:linear-gradient(rgba(46,33,21,.96),rgba(23,16,9,.96)); border:2px solid #8a6535; border-radius:16px;
+         box-shadow:0 24px 70px #000;}
+  .sheet h1{font-size:42px; letter-spacing:4px; color:var(--ember2); text-shadow:0 4px 18px #000;}
+  .sheet h2{font-size:14px; letter-spacing:5px; color:var(--dim); font-weight:normal; margin:2px 0 8px;}
+  .sheet p{font-size:14.5px; line-height:1.5; color:#ecdcbe;}
+  .sheet .cols{display:flex; gap:26px; text-align:left; margin:10px 0; font-size:13px; line-height:1.5;}
+  .sheet .cols div{flex:1;}
+  .sheet .big{font-size:21px; padding:13px 42px; margin-top:12px;}
+  .rankbadge{display:inline-block; font-size:74px; color:var(--gold); border:3px solid var(--gold);
+             border-radius:50%; width:118px; height:118px; line-height:112px; margin:8px;
+             text-shadow:0 0 24px #ffd75e88; box-shadow:0 0 34px #ffd75e44 inset;}
+  .endstats{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:14px 0; font-size:14px;}
+  .endstats div{background:#1d140c; border:1px solid var(--line); border-radius:9px; padding:9px 4px;}
+  .endstats b{display:block; font-size:24px; color:var(--ember2);}
+  kbd{background:#0f0b08; border:1px solid #6a5232; border-bottom-width:3px; border-radius:5px;
+      padding:0 6px; font-family:inherit; font-size:13px;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="topbar">
+    <div id="logo">EMBERFALL TACTICS<small>ASHES OF THE NINTH BANNER</small></div>
+    <div id="turnorder"></div>
+    <div id="hudstats"></div>
+  </div>
+  <div id="stage">
+    <div id="boardbox"><canvas id="board" width="848" height="576"></canvas></div>
+    <div id="side">
+      <div class="card"><h3>OBJECTIVE</h3><div id="objective"></div></div>
+      <div class="card" id="unitcard"></div>
+      <div class="card" id="forecast"></div>
+      <div class="card" id="logcard" style="flex:1; display:flex; flex-direction:column;">
+        <h3>COMBAT LOG</h3><div id="log"></div>
+      </div>
+    </div>
+  </div>
+  <div id="actionbar">
+    <div id="hint"></div>
+    <button id="btn-attack">Attack</button>
+    <button id="btn-skill">Skill</button>
+    <button id="btn-wait">Wait</button>
+    <button id="btn-end" class="hot">End Turn</button>
+    <button id="btn-help">Help</button>
+    <button id="btn-sound">Sound: On</button>
+  </div>
+  <div class="overlay" id="ov-title"></div>
+  <div class="overlay" id="ov-end"></div>
+  <div class="overlay" id="ov-help"></div>
+</div>
+<script src="src/data.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/render.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
