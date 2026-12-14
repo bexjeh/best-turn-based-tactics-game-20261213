@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Emberfall Tactics — Ashes of the Ninth Banner</title>
-<meta name="description" content="A complete turn-based tactics game: 6 heroes, 3 maps, initiative turn order, move and attack ranges, damage forecasts, skills, status effects and enemy AI. Keyboard and mouse, no network needed.">
+<title>Emberfall Tactics — 6 Classes · 3 Maps · Initiative &amp; Forecasts</title>
+<meta name="description" content="Turn-based tactics across 3 campaign maps: 6 hero classes with signature skills, 8 terrain types, initiative turn order, saturated move and attack ranges, damage forecasts with counters, status effects and enemy AI. Keyboard and mouse, no network needed.">
 <style>
   :root{
     --ember:#ff9a3c; --ember2:#ffcf7d; --ink:#f4e9d8; --dim:#b8a888;
@@ -23,7 +23,8 @@
   .to-chip{min-width:45px; text-align:center; padding:3px 3px 2px; border:1px solid var(--line);
            border-radius:7px; background:#241a12; font-size:10px; line-height:1.25;}
   .to-chip b{display:block; font-size:11.5px; white-space:nowrap;}
-  .to-chip.foe{border-color:#7a3a32; background:#2c1815;}
+  .to-chip.foe{border-color:#ff5a4e; background:#3d1712;}
+  .to-chip{border-color:#2ea8ff; background:#12283d;}
   .to-chip.now{outline:2px solid var(--ember); background:#3d2a16;}
   .to-chip.done{opacity:.38;}
   #hudstats{font-size:14px; text-align:right; line-height:1.35; white-space:nowrap;}
@@ -49,7 +50,9 @@
   #forecast{display:none; border-color:#8a5a2c; background:linear-gradient(#3a2812,#211609);}
   #forecast .frow{display:flex; justify-content:space-between; font-size:15px; line-height:1.55;}
   #forecast b{color:var(--gold);}
-  #log{flex:1; overflow:hidden; font-size:13px; line-height:1.5; color:#e6d7bc;}
+  #log{flex:1; min-height:0; overflow:hidden; font-size:13px; line-height:1.5; color:#e6d7bc;}
+  #logcard{min-height:0; overflow:hidden;}
+  .to-chip b{font-size:12.5px;}
   #log div{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #log .t{color:var(--dim);} #log .dmg{color:#ff9d7d;} #log .heal{color:#9fe88f;} #log .crit{color:var(--gold);}
   #actionbar{height:64px; display:flex; align-items:center; gap:9px; padding:8px 14px;
@@ -87,7 +90,7 @@
 <body>
 <div id="wrap">
   <div id="topbar">
-    <div id="logo">EMBERFALL TACTICS<small>ASHES OF THE NINTH BANNER</small></div>
+    <div id="logo">EMBERFALL TACTICS<small>6 CLASSES · 8 TERRAINS · 3 MAPS · 6 FOE TYPES</small></div>
     <div id="turnorder"></div>
     <div id="hudstats"></div>
   </div>

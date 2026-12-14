@@ -16,11 +16,14 @@ EF.render = (() => {
 
   function drawTerrain(x, y, ch) {
     const X = px(x), Y = py(y), r = tileRand(x, y, 1);
-    const base = { '.': ['#4a5a33', '#43522e'], 'F': ['#33482a', '#2d4025'], 'H': ['#6b5a3d', '#615033'],
-                   '~': ['#274b63', '#22445a'], 'R': ['#5c5648', '#534e41'], '+': ['#5e5238', '#554a33'],
-                   '=': ['#6e6250', '#645845'], '*': ['#5a4030', '#51392b'] }[ch];
+    const base = { '.': ['#6f9a3e', '#639136'], 'F': ['#3f7038', '#35652f'], 'H': ['#a97e46', '#9a723d'],
+                   '~': ['#1f7fa8', '#1a7196'], 'R': ['#8d8574', '#7f7767'], '+': ['#b08d4f', '#a07f45'],
+                   '=': ['#9c8a6e', '#8d7c62'], '*': ['#8a4f30', '#7c452a'] }[ch];
+    const tint = ['rgba(255,190,90,.05)', 'rgba(120,90,220,.13)', 'rgba(255,70,40,.15)'][EF.state.mapIndex] || 'rgba(0,0,0,0)';
     cx.fillStyle = base[(x + y) % 2];
     cx.fillRect(X, Y, T, T);
+    cx.fillStyle = tint; cx.fillRect(X, Y, T, T);
+    cx.fillStyle = 'rgba(255,255,235,.10)'; cx.fillRect(X, Y, T, 5);
     if (ch === '.' || ch === 'F') {                       // grass flecks
       cx.strokeStyle = 'rgba(160,190,110,.35)'; cx.lineWidth = 1.4;
       for (let i = 0; i < 5; i++) {
@@ -33,7 +36,7 @@ EF.render = (() => {
         const tx = X + 14 + tileRand(x, y, 30 + i) * 36, ty = Y + 16 + tileRand(x, y, 40 + i) * 30;
         const s = 0.8 + tileRand(x, y, 50 + i) * 0.5;
         cx.fillStyle = '#4a3520'; cx.fillRect(tx - 2, ty + 8 * s, 4, 7 * s);
-        cx.fillStyle = i ? '#2e5a34' : '#38683c';
+        cx.fillStyle = i ? '#1f7a3d' : '#27964a';
         for (let k = 0; k < 3; k++) {
           const w = (15 - k * 4) * s, yy = ty + 10 * s - k * 8 * s;
           cx.beginPath(); cx.moveTo(tx - w, yy); cx.lineTo(tx + w, yy); cx.lineTo(tx, yy - 13 * s);
@@ -54,7 +57,7 @@ EF.render = (() => {
       cx.beginPath(); cx.arc(X + 32, Y + 16, 3, 0, 6.29); cx.fill();
     }
     if (ch === '~') {                                     // ashen river, animated
-      cx.strokeStyle = 'rgba(150,210,240,.5)'; cx.lineWidth = 2;
+      cx.strokeStyle = 'rgba(190,240,255,.9)'; cx.lineWidth = 3;
       for (let i = 0; i < 3; i++) {
         const wy = Y + 14 + i * 18, off = Math.sin(time * 2 + x * 1.3 + i * 2.1) * 5;
         cx.beginPath();
@@ -113,18 +116,19 @@ EF.render = (() => {
   function drawHighlights(s) {
     const pulse = 0.5 + Math.sin(time * 4) * 0.14;
     for (const t of s.moveTiles.values()) {
-      cx.fillStyle = 'rgba(70,160,255,' + (0.34 * pulse + 0.16) + ')';
-      cx.fillRect(px(t.x) + 2, py(t.y) + 2, T - 4, T - 4);
-      cx.fillStyle = 'rgba(220,240,255,.92)';
-      cx.font = 'bold 13px Georgia'; cx.textAlign = 'right';
-      if (t.cost > 0) cx.fillText(String(t.cost), px(t.x) + T - 6, py(t.y) + T - 6);
+      cx.fillStyle = 'rgba(0,128,255,' + (0.42 * pulse + 0.34) + ')';
+      cx.fillRect(px(t.x) + 1, py(t.y) + 1, T - 2, T - 2);
+      cx.strokeStyle = 'rgba(150,220,255,.95)'; cx.lineWidth = 2.4;
+      cx.strokeRect(px(t.x) + 2.5, py(t.y) + 2.5, T - 5, T - 5);
+      cx.fillStyle = 'rgba(235,248,255,.95)';
+      cx.beginPath(); cx.arc(px(t.x) + T / 2, py(t.y) + T / 2, 3.4, 0, 6.29); cx.fill();
     }
     for (const k of s.attackTiles) {
       const [x, y] = k.split(',').map(Number);
       const alsoMove = s.moveTiles.has(k);
-      cx.fillStyle = 'rgba(255,64,48,' + (alsoMove ? 0.16 : 0.34 * pulse + 0.16) + ')';
-      cx.fillRect(px(x) + 2, py(y) + 2, T - 4, T - 4);
-      cx.strokeStyle = 'rgba(255,110,90,' + (alsoMove ? 0.45 : 0.9) + ')'; cx.lineWidth = alsoMove ? 1.2 : 2;
+      cx.fillStyle = 'rgba(255,26,16,' + (alsoMove ? 0.34 : 0.42 * pulse + 0.34) + ')';
+      cx.fillRect(px(x) + 1, py(y) + 1, T - 2, T - 2);
+      cx.strokeStyle = 'rgba(255,150,130,' + (alsoMove ? 0.75 : 1) + ')'; cx.lineWidth = alsoMove ? 2 : 3;
       cx.strokeRect(px(x) + 3.5, py(y) + 3.5, T - 7, T - 7);
       const occ = EF.unitAt(x, y);
       if (occ && s.selected && occ.side !== s.selected.side) {
@@ -156,45 +160,60 @@ EF.render = (() => {
     }
   }
 
-  /* A drawn figure per class: cloak, head, and a signature weapon. */
+  /* Natural-proportion figure per class: legs, torso, arms, small head,
+     team ring underfoot and a signature weapon — no letter chips.       */
   function drawFigure(u, X, Y) {
-    const bob = Math.sin(time * 2.4 + u.bobSeed) * 1.6;
-    const cxp = X + T / 2, baseY = Y + 52 + bob * 0.3, f = u.facing;
-    cx.fillStyle = 'rgba(0,0,0,.38)';
-    cx.beginPath(); cx.ellipse(cxp, Y + 55, 17, 5.5, 0, 0, 6.29); cx.fill();
-    /* cloak / robe */
-    const grad = cx.createLinearGradient(X, Y + 14, X, Y + 56);
-    grad.addColorStop(0, u.color); grad.addColorStop(1, shade(u.color, -55));
+    const bob = Math.sin(time * 2.4 + u.bobSeed) * 1.3;
+    const cxp = X + T / 2, f = u.facing, big = u.cls.includes('Warlord') ? 1.18 : 1;
+    cx.fillStyle = 'rgba(0,0,0,.42)';
+    cx.beginPath(); cx.ellipse(cxp, Y + 56, 18 * big, 5.5, 0, 0, 6.29); cx.fill();
+    cx.strokeStyle = u.side === 'hero' ? '#2ea8ff' : '#ff3b2a'; cx.lineWidth = 3.4;
+    cx.beginPath(); cx.ellipse(cxp, Y + 55, 19 * big, 6.4, 0, 0, 6.29); cx.stroke();
+    cx.fillStyle = u.side === 'hero' ? 'rgba(46,168,255,.28)' : 'rgba(255,59,42,.28)';
+    cx.beginPath(); cx.ellipse(cxp, Y + 55, 19 * big, 6.4, 0, 0, 6.29); cx.fill();
+    const hipY = Y + 38 + bob, shY = Y + 21 + bob;
+    cx.lineCap = 'round';
+    cx.strokeStyle = shade(u.color, -95); cx.lineWidth = 6.4 * big;      /* legs */
+    cx.beginPath(); cx.moveTo(cxp - 3.5, hipY); cx.lineTo(cxp - 6.5, Y + 53); cx.stroke();
+    cx.beginPath(); cx.moveTo(cxp + 3.5, hipY); cx.lineTo(cxp + 7, Y + 53); cx.stroke();
+    cx.fillStyle = '#2c1e12';                                              /* boots */
+    cx.fillRect(cxp - 10.5, Y + 51.5, 8.5, 4); cx.fillRect(cxp + 3.5, Y + 51.5, 8.5, 4);
+    const grad = cx.createLinearGradient(X, shY, X, hipY + 4);            /* torso */
+    grad.addColorStop(0, shade(u.color, 28)); grad.addColorStop(1, shade(u.color, -48));
     cx.fillStyle = grad;
     cx.beginPath();
-    cx.moveTo(cxp - 14, baseY); cx.quadraticCurveTo(cxp - 15, Y + 26 + bob, cxp - 6, Y + 22 + bob);
-    cx.lineTo(cxp + 6, Y + 22 + bob); cx.quadraticCurveTo(cxp + 15, Y + 26 + bob, cxp + 14, baseY);
-    cx.quadraticCurveTo(cxp, baseY + 4, cxp - 14, baseY);
+    cx.moveTo(cxp - 9.5 * big, shY); cx.lineTo(cxp + 9.5 * big, shY);
+    cx.lineTo(cxp + 7 * big, hipY + 3); cx.lineTo(cxp - 7 * big, hipY + 3);
     cx.closePath(); cx.fill();
-    cx.strokeStyle = 'rgba(20,12,6,.65)'; cx.lineWidth = 1.6; cx.stroke();
-    /* belt + chest emblem */
-    cx.fillStyle = 'rgba(30,20,12,.8)'; cx.fillRect(cxp - 10, Y + 38 + bob, 20, 4);
-    cx.fillStyle = '#fff3d0'; cx.font = 'bold 13px Georgia'; cx.textAlign = 'center';
-    cx.fillText(u.glyph, cxp, Y + 36 + bob);
-    /* head */
-    cx.fillStyle = u.side === 'hero' ? '#f0c8a0' : '#c9b8a4';
-    cx.beginPath(); cx.arc(cxp, Y + 15 + bob, 8.5, 0, 6.29); cx.fill();
-    cx.strokeStyle = 'rgba(20,12,6,.5)'; cx.lineWidth = 1.2; cx.stroke();
-    /* helm / hood / crown by class */
-    cx.fillStyle = shade(u.color, -25);
+    cx.strokeStyle = 'rgba(18,10,5,.75)'; cx.lineWidth = 1.7; cx.stroke();
+    cx.fillStyle = 'rgba(255,246,220,.92)';                               /* chest diamond */
+    cx.beginPath(); cx.moveTo(cxp, shY + 5); cx.lineTo(cxp + 4, shY + 10);
+    cx.lineTo(cxp, shY + 15); cx.lineTo(cxp - 4, shY + 10); cx.closePath(); cx.fill();
+    cx.fillStyle = '#33220f'; cx.fillRect(cxp - 7.5, hipY - 1, 15, 4.4);  /* belt */
+    cx.fillStyle = '#ffd75e'; cx.fillRect(cxp - 2.2, hipY - 0.6, 4.4, 3.6);
+    cx.strokeStyle = shade(u.color, -30); cx.lineWidth = 5.6 * big;       /* arms */
+    cx.beginPath(); cx.moveTo(cxp - 8.5, shY + 3); cx.lineTo(cxp - 13.5, hipY + 1); cx.stroke();
+    cx.beginPath(); cx.moveTo(cxp + 8.5, shY + 3); cx.lineTo(cxp + f * 13, shY + 13); cx.stroke();
+    cx.fillStyle = u.side === 'hero' ? '#f2c79c' : '#d8c2a8';             /* hands + head */
+    cx.beginPath(); cx.arc(cxp - 13.5, hipY + 2, 3.1, 0, 6.29); cx.fill();
+    cx.beginPath(); cx.arc(cxp, Y + 13.5 + bob, 6.8 * big, 0, 6.29); cx.fill();
+    cx.strokeStyle = 'rgba(18,10,5,.55)'; cx.lineWidth = 1.2; cx.stroke();
+    cx.fillStyle = shade(u.color, -35);                                    /* helm / hood / hair */
     if (u.cls.includes('Knight') || u.cls.includes('Warden') || u.cls.includes('Warlord')) {
-      cx.beginPath(); cx.arc(cxp, Y + 14 + bob, 9.5, Math.PI, 0); cx.fill();
-      cx.fillRect(cxp - 9.5, Y + 13 + bob, 19, 3.5);
-      cx.fillStyle = '#ffd75e'; cx.fillRect(cxp - 1.5, Y + 2 + bob, 3, 6);
+      cx.beginPath(); cx.arc(cxp, Y + 12.5 + bob, 7.8 * big, Math.PI, 0); cx.fill();
+      cx.fillRect(cxp - 7.8 * big, Y + 11.5 + bob, 15.6 * big, 3);
+      cx.fillStyle = '#ffd75e'; cx.fillRect(cxp - 1.6, Y + 1.5 + bob, 3.2, 6.5);
     } else if (u.cls.includes('Rogue') || u.cls.includes('Cultist') || u.cls.includes('Cleric')) {
-      cx.beginPath(); cx.moveTo(cxp - 10, Y + 20 + bob); cx.quadraticCurveTo(cxp, Y - 2 + bob, cxp + 10, Y + 20 + bob);
-      cx.quadraticCurveTo(cxp, Y + 12 + bob, cxp - 10, Y + 20 + bob); cx.fill();
+      cx.beginPath(); cx.moveTo(cxp - 8.5, Y + 19 + bob);
+      cx.quadraticCurveTo(cxp, Y + 1 + bob, cxp + 8.5, Y + 19 + bob);
+      cx.quadraticCurveTo(cxp, Y + 11 + bob, cxp - 8.5, Y + 19 + bob); cx.fill();
     } else {
-      cx.beginPath(); cx.arc(cxp, Y + 13 + bob, 9, Math.PI * 1.05, Math.PI * 1.95); cx.fill();
+      cx.beginPath(); cx.arc(cxp, Y + 12 + bob, 7.2, Math.PI * 1.02, Math.PI * 1.98); cx.fill();
+      cx.fillRect(cxp - 7.2, Y + 10 + bob, 3.4, 8);
     }
-    /* eyes */
-    cx.fillStyle = u.side === 'hero' ? '#2a1c10' : '#ff4a3a';
-    cx.fillRect(cxp + f * 3 - 1, Y + 14 + bob, 2.2, 2.6);
+    cx.fillStyle = u.side === 'hero' ? '#241708' : '#ff2d1e';             /* eyes */
+    cx.fillRect(cxp + f * 2.6 - 1.8, Y + 13 + bob, 1.9, 2.4);
+    cx.fillRect(cxp + f * 2.6 + 1.2, Y + 13 + bob, 1.9, 2.4);
     drawWeapon(u, cxp, Y, f, bob);
     if (u.flash > 0) {
       cx.fillStyle = 'rgba(255,255,255,' + (u.flash * 0.65) + ')';
@@ -276,18 +295,20 @@ EF.render = (() => {
     drawFigure(u, X, Y);
     /* name + level plate */
     cx.font = 'bold 11.5px Georgia'; cx.textAlign = 'center';
-    const label = u.name + ' Lv' + u.level;
+    const label = u.name;
     const w = cx.measureText(label).width + 10;
     cx.fillStyle = u.side === 'hero' ? 'rgba(24,40,20,.88)' : 'rgba(48,18,14,.88)';
     roundRect(X + T / 2 - w / 2, Y - 1, w, 15, 4); cx.fill();
     cx.fillStyle = u.side === 'hero' ? '#c9f0b8' : '#ffc4b0';
     cx.fillText(label, X + T / 2, Y + 10.5);
     /* HP bar with numbers */
-    const bw = 52, bx = X + T / 2 - bw / 2, by = Y + 57;
-    cx.fillStyle = 'rgba(10,8,6,.9)'; cx.fillRect(bx - 1, by - 1, bw + 2, 9);
+    const bw = 54, bx = X + T / 2 - bw / 2, by = Y + 56.5;
+    cx.fillStyle = '#0a0806'; cx.fillRect(bx - 1.5, by - 1.5, bw + 3, 11);
+    cx.strokeStyle = u.side === 'hero' ? '#2ea8ff' : '#ff3b2a'; cx.lineWidth = 1.6;
+    cx.strokeRect(bx - 1.5, by - 1.5, bw + 3, 11);
     const frac = Math.max(0, u.hp / u.maxHp);
-    cx.fillStyle = frac > 0.5 ? '#62c94e' : frac > 0.25 ? '#e8b93e' : '#e84a3a';
-    cx.fillRect(bx, by, bw * frac, 7);
+    cx.fillStyle = frac > 0.5 ? '#3ee63e' : frac > 0.25 ? '#ffc21f' : '#ff3524';
+    cx.fillRect(bx, by, bw * frac, 8);
     if (u.shield > 0) { cx.fillStyle = '#7fd0ff'; cx.fillRect(bx, by, Math.min(bw, u.shield * 1.6), 3); }
     cx.font = 'bold 10.5px Georgia'; cx.fillStyle = '#fff';
     cx.strokeStyle = 'rgba(0,0,0,.85)'; cx.lineWidth = 3;

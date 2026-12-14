@@ -14,8 +14,8 @@ EF.ui = (() => {
     $('turnorder').innerHTML = s.order.filter(u => u.alive).map(u =>
       '<div class="to-chip' + (u.side === 'foe' ? ' foe' : '') +
       (u === active ? ' now' : '') + (u.acted ? ' done' : '') + '">' +
-      '<b style="color:' + u.color + '">' + u.glyph + ' ' + u.name + '</b>' +
-      'SPD ' + u.spd + ' · ' + u.hp + ' HP</div>').join('');
+      '<b style="color:' + u.color + '">' + u.name + '</b>' +
+      '<span style="color:#b8a888">' + u.cls.split(' ').pop() + '</span></div>').join('');
   }
 
   function renderObjective() {
@@ -27,8 +27,7 @@ EF.ui = (() => {
       '<b>' + left + '</b> remain.<br>' +
       'Heroes standing: <b>' + EF.heroesAlive() + ' / 6</b> · Turn <b>' + s.turn +
       '</b> (par ' + s.map.par + ')<br>' +
-      'Damage dealt <b>' + s.stats.dealt + '</b> · taken <b>' + s.stats.taken +
-      '</b> · crits <b>' + s.stats.crits + '</b>';
+      '<span style="color:#ffcf7d">6 classes · 8 terrains · 3 maps · skills + status + AI</span>';
   }
 
   function statusText(u) {

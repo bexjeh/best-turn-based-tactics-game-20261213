@@ -19,8 +19,7 @@ EF.game = (() => {
       for (const t of s.moveTiles.values())
         for (const k of EF.attackRing(unit, t.x, t.y)) s.attackTiles.add(k);
       s.mode = 'move';
-      EF.ui.renderHint(unit.name + ' to act — blue tiles move (cost shown), red ring is attack reach. ' +
-        'MOV ' + unit.mov + ', RNG ' + unit.rng[0] + '–' + unit.rng[1] + ', SPD ' + unit.spd + '.');
+      EF.ui.renderHint(unit.name + ' the ' + unit.cls + ' to act — bright blue tiles move, bright red ring is attack reach.');
     } else if (unit) {
       s.moveTiles = EF.reachable(unit);
       s.attackTiles = EF.attackRing(unit, unit.x, unit.y);
@@ -346,21 +345,41 @@ EF.game = (() => {
       h.level = 2 + (i % 2); h.xp = 24 + i * 7;
       h.bonus = { hp: 6, atk: 2, def: 1, spd: i % 2 };
     });
-    EF.startMap(campaign, kind === 'victory' ? 2 : 0);
+    EF.startMap(campaign, { cover: 0, battle: 1, forecast: 2, victory: 2 }[kind] || 0);
     const s = EF.state;
     const byName = n => s.units.find(u => u.name === n);
     if (kind === 'cover') {
-      EF.ui.showTitle();
-      const vex = byName('Vex');
-      s.selected = vex;
-      s.moveTiles = EF.reachable(vex);
-      s.attackTiles = new Set();
-      for (const t of s.moveTiles.values())
-        for (const k of EF.attackRing(vex, t.x, t.y)) s.attackTiles.add(k);
+      /* Cover = full battle scene, no modal: heroes on the bridge, foes
+         in the red ring, Sylvi's blue move field across the river.      */
+      s.turn = 4;
+      const put = (n, x, y, hp) => { const u = byName(n); u.x = x; u.y = y; u.px = x; u.py = y; u.hp = hp; return u; };
+      put('Kael', 6, 4, 35); put('Sylvi', 5, 3, 30); put('Orun', 5, 5, 22);
+      put('Mira', 4, 4, 31); put('Vex', 7, 5, 27); put('Bram', 6, 3, 33);
+      const host = s.units.filter(u => u.side === 'foe');
+      const posts = [[9,2,18],[10,5,26],[11,3,24],[8,4,21],[8,6,12],[11,6,19],[10,4,41]];
+      host.forEach((f, i) => { f.x = posts[i][0]; f.y = posts[i][1]; f.px = f.x; f.py = f.y; f.hp = posts[i][2]; });
+      host[3].status.poison = 2; host[6].status.burn = 2;
+      byName('Kael').shield = 12; byName('Kael').status.guard = 1;
+      byName('Sylvi').kills = 1; byName('Sylvi').dealt = 38;
+      s.stats = { dealt: 163, taken: 58, kills: 0, lost: 0, crits: 3, heals: 18, moves: 21 };
+      EF.buildOrder();
+      const archer = byName('Sylvi');
+      s.activeIdx = s.order.indexOf(archer);
+      s.order.forEach((u, i) => { u.acted = i < s.activeIdx; });
+      select(archer);
+      s.hover = { x: 7, y: 3 };
+      s.floaters = [
+        { x: 8, y: 3.4, text: '-19 CRIT!', color: '#ffd75e', big: true, t: 0.25, life: 999 },
+        { x: 5, y: 4.4, text: '+18 HP', color: '#9fe88f', big: false, t: 0.25, life: 999 },
+        { x: 10, y: 3.4, text: 'BURN 4', color: '#ff8a5e', big: false, t: 0.25, life: 999 },
+      ];
       s.log = [
-        { text: '— Map 1 — The Ford of Cinders —', cls: 't' },
-        { text: 'Objective: defeat all 7 of the Ashen Host. Par 9 turns.', cls: 't' },
-        { text: 'Vex to act first (SPD 15). Blue = move, red = attack reach.', cls: '' },
+        { text: '— Turn 4 — initiative reshuffled by SPD.', cls: 't' },
+        { text: 'Vex hits Ghor for 19 — CRITICAL!', cls: 'crit' },
+        { text: 'Kael uses Shieldwall! +12 shield.', cls: 'crit' },
+        { text: 'Mira restored 18 HP to Orun.', cls: 'heal' },
+        { text: 'Orun burns the Grave Warden for 13.', cls: 'dmg' },
+        { text: 'Sylvi to act — MOV 5, RNG 2–3, SPD 12.', cls: '' },
       ];
     } else if (kind === 'battle' || kind === 'forecast') {
       s.turn = 4;
@@ -369,12 +388,13 @@ EF.game = (() => {
       place('Kael', 6, 4, 35); place('Sylvi', 5, 3, 30); place('Orun', 5, 5, 22);
       place('Mira', 4, 4, 31); place('Vex', 7, 5, 27); place('Bram', 6, 3, 33);
       const foes = s.units.filter(u => u.side === 'foe');
-      const spots = [[9,2,18],[10,5,26],[11,3,24],[8,4,21],[8,6,12],[11,6,19],[10,4,41]];
+      const spots = [[9,2,18],[10,5,26],[11,3,24],[8,4,21],[8,6,12],[11,6,19],[10,4,41],[12,2,20],[11,4,58]];
       foes.forEach((f, i) => { f.x = spots[i][0]; f.y = spots[i][1]; f.px = f.x; f.py = f.y; f.hp = spots[i][2]; });
       foes[3].status.poison = 2; foes[6].status.burn = 2;
       byName('Kael').shield = 12; byName('Kael').status.guard = 1;
       byName('Vex').kills = 2; byName('Vex').dealt = 47;
       byName('Sylvi').kills = 1; byName('Sylvi').dealt = 38;
+      byName('Orun').kills = 1; byName('Orun').dealt = 44;
       s.stats = { dealt: 163, taken: 58, kills: 0, lost: 0, crits: 3, heals: 18, moves: 21 };
       EF.buildOrder();
       /* Make Sylvi the active hero with her full move+attack preview. */
@@ -383,27 +403,47 @@ EF.game = (() => {
       s.order.forEach((u, i) => { u.acted = i < s.activeIdx; });
       select(sylvi);
       s.hover = { x: 7, y: 3 };
+      if (kind === 'battle') {
+        /* Map 2 skill scene: Orun lines up Cinder Nova on the shrine lane. */
+        const mage = byName('Orun');
+        s.activeIdx = s.order.indexOf(mage);
+        s.order.forEach((u, i) => { u.acted = i < s.activeIdx; });
+        select(mage);
+        s.mode = 'skill';
+        s.hover = { x: 8, y: 4 };
+        s.floaters = [
+          { x: 8, y: 3.4, text: 'POISON 5', color: '#a8d86a', big: false, t: 0.25, life: 999 },
+          { x: 6, y: 3.4, text: '+12 SHIELD', color: '#7fd0ff', big: false, t: 0.25, life: 999 },
+        ];
+        EF.ui.renderHint('Cinder Nova: 13 fire damage and Burn 4/turn for 3 turns. Click a target.');
+      }
       s.log = [
         { text: '— Turn 4 — initiative reshuffled by SPD.', cls: 't' },
-        { text: 'Vex hits Ghor for 19 — CRITICAL! (Ghor 12/26 HP)', cls: 'crit' },
-        { text: 'Ghor is envenomed (Poison 5 x3).', cls: 'dmg' },
+        { text: 'Vex hits Ghor for 19 — CRITICAL!', cls: 'crit' },
+        { text: 'Ghor is envenomed — Poison ticks.', cls: 'dmg' },
         { text: 'Kael uses Shieldwall! +12 shield, +4 DEF.', cls: 'crit' },
-        { text: 'Cinder Reaver hits Kael for 3 (Kael 35/48 HP)', cls: 'dmg' },
-        { text: 'Mira restored 18 HP to Orun (22/33).', cls: 'heal' },
-        { text: 'Orun burns the Grave Warden for 13 (Burn 4 x3).', cls: 'dmg' },
-        { text: 'Sylvi to act — MOV 5, RNG 2–3, SPD 12.', cls: '' },
+        { text: 'Cinder Reaver hits Kael for 3.', cls: 'dmg' },
+        { text: 'Mira restored 18 HP to Orun.', cls: 'heal' },
+        { text: 'Orun burns the Grave Warden for 13.', cls: 'dmg' },
+        { text: kind === 'battle' ? 'Orun to act — Cinder Nova ready, 35 energy.' : 'Sylvi to act — MOV 5, RNG 2–3, SPD 12.', cls: '' },
       ];
       if (kind === 'forecast') {
+        /* Map 3: Bram forecasts a strike on Warlord Korvath himself. */
         const bram = byName('Bram');
-        const reaver = foes[3];
-        bram.x = 7; bram.y = 4; bram.px = 7; bram.py = 4;
+        const korvath = foes[foes.length - 1];
+        korvath.x = 8; korvath.y = 3; korvath.px = 8; korvath.py = 3; korvath.hp = 58;
+        bram.x = 7; bram.y = 3; bram.px = 7; bram.py = 3;
+        bram.kills = 2; bram.dealt = 64;
         s.activeIdx = s.order.indexOf(bram);
         s.order.forEach((u, i) => { u.acted = i < s.activeIdx; });
         select(bram);
-        s.forecast = { att: bram, def: reaver };
-        s.hover = { x: reaver.x, y: reaver.y };
-        EF.ui.renderHint('Forecast ready — click the Cinder Reaver again to strike, Esc to cancel.');
-        s.log.push({ text: 'Bram sizes up the Cinder Reaver (21/34 HP)…', cls: '' });
+        s.forecast = { att: bram, def: korvath };
+        s.hover = { x: korvath.x, y: korvath.y };
+        s.floaters = [
+          { x: 8, y: 2.55, text: 'WARLORD', color: '#ffd75e', big: true, t: 0.25, life: 999 },
+        ];
+        EF.ui.renderHint('Forecast ready — click Korvath again to strike, Esc to cancel.');
+        s.log.push({ text: 'Bram sizes up Korvath the Ash Warlord…', cls: '' });
       }
     } else if (kind === 'victory') {
       s.turn = 11;
@@ -427,7 +467,6 @@ EF.game = (() => {
       EF.ui.showEnd();
     }
     EF.ui.refresh();
-    if (kind === 'cover') EF.ui.showTitle();
   }
 
   function boot() {

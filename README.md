@@ -1,4 +1,4 @@
-# Emberfall Tactics — Ashes of the Ninth Banner
+# Emberfall Tactics — 6 Classes · 3 Maps · Initiative & Forecasts
 
 [![make.fun bounty](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600.svg)](https://make.fun/c/best-turn-based-tactics-game-20261213-1600)
 [![rank](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/bexjeh/best-turn-based-tactics-game-20261213/rank.svg)](https://make.fun/c/best-turn-based-tactics-game-20261213-1600)
@@ -10,8 +10,8 @@ files — no network, no build step, keyboard and mouse. Built for the
 
 Six heroes — Banner Knight, Thorn Archer, Ember Mage, Dawn Cleric, Gloom
 Rogue, Pike Lancer — fight the Ashen Host across a 3-map campaign on a 13×9
-grid. Every unit acts in initiative (SPD) order; blue tiles show move reach
-with terrain costs, the red ring shows attack range, and a damage forecast
+grid. Every unit acts in initiative (SPD) order; bright blue tiles show move
+reach, the bright red ring shows attack range, and a damage forecast
 (damage / hit% / crit% / counterattack) appears before you commit to a strike.
 
 ## Play
